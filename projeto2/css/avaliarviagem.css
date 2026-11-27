@@ -41,3 +41,4 @@
 .recommend-option input { accent-color: #1684ed; }
 .review-submit { background: #1684ed; }
 .review-skip { color: #126ab8; background: #eaf4fd; }
+.review-page [hidden] { display: none; }

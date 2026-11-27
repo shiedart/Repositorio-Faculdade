@@ -5,34 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Avalie sua experiência de viagem no GoTogether.">
   <title>Avaliação da viagem | GoTogether</title>
+  <link rel="stylesheet" href="../css/global.css">
   <link rel="stylesheet" href="../css/avaliacao.css">
   <link rel="stylesheet" href="../css/header.css">
   <link rel="stylesheet" href="../css/footer.css">
+  <link rel="stylesheet" href="../css/darkmode.css">
   <script src="../Js/header.js" defer></script>
 </head>
-<body>
-  <header class="topbar">
-    <a class="brand" href="../index.html" aria-label="GoTogether - início">
-      <span class="brand-mark" aria-hidden="true">◆</span>
-      <span>GoTogether</span>
-    </a>
-    <nav class="main-nav" aria-label="Navegação principal">
-      <a class="active" href="../index.html">Início</a>
-      <a href="../html/criarviagem.html">Crie suas Viagens</a>
-      <a href="../html/minhas-viagens.html">Minhas Viagens</a>
-      <a href="../html/avaliacao-viagem.html">Avaliações</a>
-      <a href="#sobre">Sobre</a>
+<body class="reviews-page">
+  <header class="site-header">
+    <nav class="navbar" aria-label="Navegação principal">
+      <a class="brand" href="../index.html">GoTogether</a>
+      <ul class="menu">
+        <li><a href="../index.html">Início</a></li>
+        <li><a href="criarviagem.html">Criar viagem</a></li>
+        <li><a href="minhas-viagens.html">Minhas viagens</a></li>
+      </ul>
+      <div class="nav-actions">
+        <button id="darkModeToggle" class="dark-mode-btn" type="button" aria-label="Ativar modo escuro">🌙</button>
+      </div>
     </nav>
-    </nav>
-    <div class="top-actions">
-      <button class="icon-button" type="button" aria-label="Notificações">♧</button>
-      <div class="avatar avatar-small" aria-label="Perfil demonstrativo">M</div>
-      <span class="chevron" aria-hidden="true">⌄</span>
-    </div>
   </header>
 
   <main class="page">
-    <div class="breadcrumb"><span>MINHAS VIAGENS</span><span aria-hidden="true">›</span><span>AVALIAÇÃO</span></div>
+    <nav class="breadcrumb" aria-label="Caminho da página"><a href="minhas-viagens.html">Minhas viagens</a><span aria-hidden="true">›</span><span aria-current="page">Avaliação</span></nav>
     <section class="page-heading">
       <div>
         <h1>Avaliação da viagem</h1>
@@ -42,24 +38,24 @@
 
     <section class="trip-card card" aria-labelledby="trip-name">
       <div class="trip-cover">
-        <div class="trip-status"><span aria-hidden="true">●</span> Viagem concluída</div>
+        <div class="trip-status" hidden></div>
       </div>
       <div class="trip-info">
-        <h2 id="trip-name">Rio de Janeiro - RJ</h2>
-        <div class="trip-meta">
-          <span><span class="meta-icon" aria-hidden="true">▦</span> 10 a 15 de setembro de 2025</span>
+        <h2 id="trip-name">Carregando viagem...</h2>
+        <div class="trip-meta" hidden>
+          <span><span class="meta-icon" aria-hidden="true">▦</span></span>
           <span class="meta-separator" aria-hidden="true"></span>
-          <span><span class="meta-icon" aria-hidden="true">♟</span> 5 participantes</span>
+          <span><span class="meta-icon" aria-hidden="true">♟</span></span>
         </div>
-        <p class="demo-note">Viagem de exemplo — substitua pelos dados reais do seu projeto.</p>
+        <p id="trip-message" class="trip-message" role="status">Carregando dados...</p>
       </div>
     </section>
 
-    <div class="content-grid">
-      <section class="card review-form-card" aria-labelledby="form-title">
+    <div class="content-grid" hidden>
+      <section class="card review-form-card" aria-labelledby="form-title" hidden>
         <h2 id="form-title">Como foi sua viagem?</h2>
         <p class="section-help">Selecione uma nota de 1 a 5 estrelas.</p>
-        <div class="rating-picker" role="radiogroup" aria-label="Nota da viagem">
+        <div class="rating-picker" role="group" aria-label="Nota da viagem">
           <button class="star-button" type="button" data-rating="1" aria-label="1 estrela" aria-pressed="false">★</button>
           <button class="star-button" type="button" data-rating="2" aria-label="2 estrelas" aria-pressed="false">★</button>
           <button class="star-button" type="button" data-rating="3" aria-label="3 estrelas" aria-pressed="false">★</button>
@@ -70,14 +66,14 @@
 
         <form id="review-form" novalidate>
           <label for="comment">Seu comentário</label>
-          <textarea id="comment" name="comment" maxlength="500" placeholder="Conte o que você mais gostou na viagem, o que poderia melhorar e compartilhe sua experiência com o grupo..."></textarea>
-          <div class="textarea-footer"><span id="form-error" class="form-error" role="alert"></span><span id="char-count">0/500</span></div>
-          <button class="primary-button" type="submit"><span aria-hidden="true">➤</span> Enviar avaliação</button>
-          <p class="form-disclaimer">Demonstração local: esta avaliação não é enviada a um banco de dados.</p>
+          <textarea id="comment" name="comment" maxlength="600" placeholder="Conte o que você mais gostou na viagem e o que poderia melhorar."></textarea>
+          <label><input id="recommend-trip" type="checkbox" checked> Recomendo esta viagem</label>
+          <div class="textarea-footer"><span id="form-error" class="form-error" role="alert"></span><span id="char-count">0/600</span></div>
+          <button class="primary-button" type="submit">Enviar avaliação</button>
         </form>
         <div id="success-message" class="success-message" role="status" hidden>
           <span class="success-icon" aria-hidden="true">✓</span>
-          <div><strong>Avaliação adicionada!</strong><p>Sua avaliação foi incluída nesta demonstração.</p></div>
+          <div><strong>Avaliação salva!</strong><p>Sua avaliação foi incluída nesta viagem.</p></div>
         </div>
       </section>
 
@@ -85,14 +81,14 @@
         <h2 id="overview-title">Avaliação geral</h2>
         <div class="stat-block">
           <div class="stat-icon star-stat" aria-hidden="true">✦</div>
-          <div><div class="average-line"><strong id="average-score">4,8</strong><span class="gold-star">★</span></div><p>Média das avaliações</p></div>
+          <div><div class="average-line"><strong id="average-score">—</strong><span class="gold-star">★</span></div><p>Média das avaliações</p></div>
         </div>
         <div class="stat-divider"></div>
         <div class="stat-block">
           <div class="stat-icon" aria-hidden="true">▤</div>
-          <div><div class="count-line"><strong id="review-count">4</strong></div><p>Avaliações recebidas</p></div>
+          <div><div class="count-line"><strong id="review-count">0</strong></div><p>Avaliações recebidas</p></div>
         </div>
-        <div class="info-box"><span aria-hidden="true">ⓘ</span><p>A média e a quantidade são atualizadas nesta tela quando uma nova avaliação é adicionada.</p></div>
+        <div class="info-box"><span aria-hidden="true">ⓘ</span><p>A média e a quantidade são calculadas a partir das avaliações registradas para esta viagem.</p></div>
         <div class="encouragement-box">
           <span class="mountain-icon" aria-hidden="true">▲</span>
           <div><strong>Sua opinião importa!</strong><p>Compartilhe sua experiência e ajude o próximo viajante a viver momentos ainda melhores.</p></div>
@@ -100,10 +96,10 @@
       </aside>
     </div>
 
-    <section class="card reviews-card" aria-labelledby="reviews-title">
+    <section class="card reviews-card" aria-labelledby="reviews-title" hidden>
       <div class="reviews-heading">
         <h2 id="reviews-title">Avaliações da viagem</h2>
-        <span class="demo-badge">Dados demonstrativos</span>
+        <span class="demo-badge">Avaliações registradas</span>
       </div>
       <div id="reviews-list" class="reviews-list"></div>
     </section>
@@ -111,8 +107,8 @@
   <footer class="site-footer" id="sobre">
     <div class="footer-content">
       <div class="footer-brand">
-        <a class="brand" href="index.html">GoTogether</a>
-        <p>Viagens em grupo, organizadas em um so lugar.</p>
+        <a class="brand" href="../index.html">GoTogether</a>
+        <p>Viagens em grupo, organizadas em um só lugar.</p>
       </div>
 
       <div class="footer-links">
@@ -126,5 +122,6 @@
   </footer>
 
   <script src="../Js/avaliacao.js"></script>
+  <script src="../Js/darkmode.js"></script>
 </body>
 </html>

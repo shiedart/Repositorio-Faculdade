@@ -11,7 +11,7 @@ USE gotogether;
 -- 1. TABELA DE USUARIOS
 -- =========================================
 
-CREATE TABLE usuarios (
+CREATE TABLE IF NOT EXISTS usuarios (
     id INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     sobrenome VARCHAR(100) NOT NULL,
@@ -29,7 +29,7 @@ CREATE TABLE usuarios (
 -- 2. TABELA DE ENDERECOS
 -- =========================================
 
-CREATE TABLE enderecos (
+CREATE TABLE IF NOT EXISTS enderecos (
     id INT AUTO_INCREMENT PRIMARY KEY,
     usuario_id INT NOT NULL UNIQUE,
     cep VARCHAR(9) NOT NULL,
@@ -50,7 +50,7 @@ CREATE TABLE enderecos (
 -- 3. TABELA DE VIAGENS
 -- =========================================
 
-CREATE TABLE viagens (
+CREATE TABLE IF NOT EXISTS viagens (
     id INT AUTO_INCREMENT PRIMARY KEY,
     usuario_id INT NOT NULL,
     nome VARCHAR(80) NOT NULL,
@@ -76,7 +76,7 @@ CREATE TABLE viagens (
 -- 4. TABELA DE PARTICIPANTES
 -- =========================================
 
-CREATE TABLE participantes (
+CREATE TABLE IF NOT EXISTS participantes (
     id INT AUTO_INCREMENT PRIMARY KEY,
     viagem_id INT NOT NULL,
     usuario_id INT NOT NULL,
@@ -98,13 +98,16 @@ CREATE TABLE participantes (
 -- 5. TABELA DE ROTEIROS
 -- =========================================
 
-CREATE TABLE roteiros (
+-- Em um banco que ja existia antes desta atualizacao, descomente e execute uma unica vez:
+-- ALTER TABLE roteiros ADD COLUMN horario TIME NULL;
+CREATE TABLE IF NOT EXISTS roteiros (
     id INT AUTO_INCREMENT PRIMARY KEY,
     viagem_id INT NOT NULL,
     atividade VARCHAR(150) NOT NULL,
     local VARCHAR(150),
     descricao TEXT,
     data_atividade DATE,
+    horario TIME,
     custo_estimado DECIMAL(10,2),
 
     FOREIGN KEY (viagem_id)
@@ -117,7 +120,7 @@ CREATE TABLE roteiros (
 -- 6. TABELA DE DESPESAS
 -- =========================================
 
-CREATE TABLE despesas (
+CREATE TABLE IF NOT EXISTS despesas (
     id INT AUTO_INCREMENT PRIMARY KEY,
     viagem_id INT NOT NULL,
     usuario_id INT NOT NULL,
@@ -132,6 +135,50 @@ CREATE TABLE despesas (
     FOREIGN KEY (usuario_id)
         REFERENCES usuarios(id)
         ON DELETE CASCADE
+);
+
+
+-- =========================================
+-- 7. TABELA DE COMPRAS E CHECKLIST
+-- =========================================
+
+CREATE TABLE IF NOT EXISTS compras (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    viagem_id INT NOT NULL,
+    nome VARCHAR(100) NOT NULL,
+    quantidade INT NOT NULL DEFAULT 1,
+    comprado BOOLEAN NOT NULL DEFAULT FALSE,
+    data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (viagem_id)
+        REFERENCES viagens(id)
+        ON DELETE CASCADE
+);
+
+
+-- =========================================
+-- 8. TABELA DE AVALIACOES
+-- =========================================
+
+CREATE TABLE IF NOT EXISTS avaliacoes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    viagem_id INT NOT NULL,
+    usuario_id INT NOT NULL,
+    nota TINYINT UNSIGNED NOT NULL,
+    comentario VARCHAR(600),
+    recomendaria BOOLEAN NOT NULL DEFAULT TRUE,
+    data_avaliacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (viagem_id)
+        REFERENCES viagens(id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (usuario_id)
+        REFERENCES usuarios(id)
+        ON DELETE CASCADE,
+
+    UNIQUE (viagem_id, usuario_id),
+    CHECK (nota BETWEEN 1 AND 5)
 );
 
 

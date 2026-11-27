@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/_api.php';
 header('Content-Type: application/json; charset=utf-8');
 
 function responder(int $status, bool $sucesso, string $mensagem): void {
@@ -12,8 +13,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 $dados = json_decode(file_get_contents('php://input'), true);
-$email = strtolower(trim($dados['email'] ?? ''));
-$senha = $dados['senha'] ?? '';
+if (!is_array($dados)) {
+    responder(422, false, 'Informe um e-mail válido e sua senha.');
+}
+$email = is_string($dados['email'] ?? null) ? strtolower(trim($dados['email'])) : '';
+$senha = is_string($dados['senha'] ?? null) ? $dados['senha'] : '';
 
 if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $senha === '') {
     responder(422, false, 'Informe um e-mail válido e sua senha.');
@@ -30,7 +34,7 @@ try {
         responder(401, false, 'E-mail ou senha incorretos.');
     }
 
-    session_start();
+    iniciarSessao();
     session_regenerate_id(true);
     $_SESSION['usuario_id'] = (int) $usuario['id'];
     $_SESSION['usuario_nome'] = $usuario['nome'];

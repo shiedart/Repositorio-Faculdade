@@ -1,16 +1,8 @@
 "use strict";
 
 const listaViagens = document.querySelector(".viagens");
-let viagens = JSON.parse(localStorage.getItem("viagens") || "[]");
+let viagens = [];
 let filtroAtual = "todas";
-let adicionouIds = false;
-viagens.forEach((viagem, indice) => {
-  if (!viagem.id) {
-    viagem.id = `viagem-legada-${indice}-${Date.now()}`;
-    adicionouIds = true;
-  }
-});
-if (adicionouIds) localStorage.setItem("viagens", JSON.stringify(viagens));
 
 function criarTexto(tag, texto, classe) {
   const elemento = document.createElement(tag);
@@ -24,22 +16,29 @@ function formatarData(data) {
   return new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${data}T00:00:00Z`));
 }
 
+async function requisitar(url, opcoes) {
+  const resposta = await fetch(url, opcoes);
+  const resultado = await resposta.json();
+  if (resposta.status === 401) {
+    window.location.href = "login.html";
+    throw new Error(resultado.mensagem);
+  }
+  if (!resposta.ok || !resultado.sucesso) throw new Error(resultado.mensagem || "Não foi possível acessar as viagens.");
+  return resultado;
+}
+
 function atualizarContagens() {
   document.querySelector('[data-count="todas"]').textContent = viagens.length;
   document.querySelector('[data-count="planejamento"]').textContent = viagens.filter((viagem) => !viagem.concluida).length;
   document.querySelector('[data-count="concluidas"]').textContent = viagens.filter((viagem) => viagem.concluida).length;
 }
 
-function salvarViagens() {
-  localStorage.setItem("viagens", JSON.stringify(viagens));
-  mostrarViagens();
-}
-
 function mostrarViagens() {
   listaViagens.replaceChildren();
   atualizarContagens();
-  const filtradas = viagens.map((viagem, indice) => ({ viagem, indice }))
-    .filter(({ viagem }) => filtroAtual === "todas" || (filtroAtual === "concluidas" ? viagem.concluida : !viagem.concluida));
+  const filtradas = viagens.filter((viagem) =>
+    filtroAtual === "todas" || (filtroAtual === "concluidas" ? viagem.concluida : !viagem.concluida)
+  );
 
   if (!filtradas.length) {
     const texto = viagens.length === 0 ? "Você ainda não criou viagens. Comece planejando sua próxima aventura!"
@@ -57,12 +56,13 @@ function mostrarViagens() {
     return;
   }
 
-  filtradas.forEach(({ viagem, indice }) => {
+  filtradas.forEach((viagem) => {
     const cartao = document.createElement("article");
     cartao.className = `viagem${viagem.concluida ? " concluida" : ""}`;
     const topo = document.createElement("div");
     topo.className = "trip-card-top";
     topo.append(criarTexto("span", viagem.concluida ? "Concluída" : "Em planejamento", `trip-badge${viagem.concluida ? " done" : ""}`));
+    if (!viagem.responsavel) topo.append(criarTexto("span", "Compartilhada", "trip-badge done"));
     cartao.append(topo, criarTexto("h2", viagem.nome), criarTexto("p", `📍 ${viagem.destino}`, "trip-destination"));
 
     const detalhes = document.createElement("dl");
@@ -73,7 +73,9 @@ function mostrarViagens() {
       ["Orçamento por pessoa", Number(viagem.orcamento || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })],
       ["Transporte", viagem.transporte || "A definir"]
     ];
-    if (viagem.orcamentoTotal || viagem.participantes) campos.push(["Estimativa do grupo", Number(viagem.orcamentoTotal ?? (Number(viagem.orcamento || 0) * Number(viagem.participantes || 1))).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })]);
+    if (viagem.participantes) {
+      campos.push(["Estimativa do grupo", (Number(viagem.orcamento || 0) * Number(viagem.participantes)).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })]);
+    }
     if (viagem.hospedagem) campos.push(["Hospedagem", viagem.hospedagem]);
     campos.forEach(([rotulo, valor]) => {
       const item = document.createElement("div");
@@ -86,32 +88,56 @@ function mostrarViagens() {
     acoes.className = "acoes";
     const avaliar = document.createElement("a");
     avaliar.className = "trip-action-button";
-    avaliar.href = `avaliar-viagem.html?id=${encodeURIComponent(viagem.id || indice)}`;
-    avaliar.textContent = viagem.concluida ? (viagem.avaliacao ? `Ver avaliação · ${viagem.avaliacao.nota}/5 ★` : "Avaliar viagem") : "Concluir e avaliar";
-    acoes.append(avaliar);
+    avaliar.href = `avaliar-viagem.html?id=${encodeURIComponent(viagem.id)}`;
+    avaliar.textContent = viagem.concluida
+      ? (viagem.avaliacao ? `Ver avaliação · ${viagem.avaliacao.nota}/5 ★` : "Avaliar viagem")
+      : "Concluir e avaliar";
+    if (viagem.responsavel || viagem.concluida) acoes.append(avaliar);
+
+    const avaliacoes = document.createElement("a");
+    avaliacoes.className = "trip-edit-link";
+    avaliacoes.href = `avaliacao-viagem.html?id=${encodeURIComponent(viagem.id)}`;
+    avaliacoes.textContent = "Avaliações";
+    acoes.append(avaliacoes);
 
     const roteiro = document.createElement("a");
     roteiro.className = "trip-edit-link";
-    roteiro.href = `roteiro-viagem.html?id=${encodeURIComponent(viagem.id || indice)}`;
-    roteiro.textContent = `Roteiro (${(viagem.roteiro || []).length})`;
+    roteiro.href = `roteiro-viagem.html?id=${encodeURIComponent(viagem.id)}`;
+    roteiro.textContent = `Roteiro (${viagem.roteiroQuantidade || 0})`;
     acoes.append(roteiro);
+    if (viagem.responsavel) {
+      const compartilhar = criarTexto("a", "Compartilhar", "trip-edit-link");
+      compartilhar.href = `${roteiro.href}#sharing-card`;
+      acoes.append(compartilhar);
+    }
 
-    if (!viagem.concluida) {
+    if (viagem.responsavel && !viagem.concluida) {
       const editar = document.createElement("a");
       editar.className = "trip-edit-link";
-      editar.href = `criarviagem.html?editar=${encodeURIComponent(viagem.id || indice)}`;
+      editar.href = `criarviagem.html?editar=${encodeURIComponent(viagem.id)}`;
       editar.textContent = "Editar";
       acoes.append(editar);
     }
 
     const apagar = criarTexto("button", "Apagar", "apagar");
     apagar.type = "button";
-    apagar.addEventListener("click", () => {
+    apagar.addEventListener("click", async () => {
       if (!window.confirm(`Apagar “${viagem.nome}”? Esta ação não pode ser desfeita.`)) return;
-      viagens.splice(indice, 1);
-      salvarViagens();
+      apagar.disabled = true;
+      try {
+        await requisitar("../php/viagens.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ acao: "excluir", id: viagem.id })
+        });
+        viagens = viagens.filter((item) => item.id !== viagem.id);
+        mostrarViagens();
+      } catch (erro) {
+        window.alert(erro.message || "Não foi possível apagar a viagem.");
+        apagar.disabled = false;
+      }
     });
-    acoes.append(apagar);
+    if (viagem.responsavel) acoes.append(apagar);
     cartao.append(acoes);
     listaViagens.append(cartao);
   });
@@ -134,4 +160,14 @@ if (parametros.get("criada") === "1" || parametros.get("atualizada") === "1" || 
   document.querySelector(".trips-heading").after(aviso);
 }
 
-mostrarViagens();
+async function carregarViagens() {
+  try {
+    const resultado = await requisitar("../php/viagens.php");
+    viagens = resultado.viagens;
+    mostrarViagens();
+  } catch (erro) {
+    if (erro.message) listaViagens.replaceChildren(criarTexto("p", erro.message, "empty-state"));
+  }
+}
+
+carregarViagens();

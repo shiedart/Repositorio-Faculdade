@@ -14,7 +14,7 @@ main { width: min(1120px, calc(100% - 40px)); margin: 0 auto; padding: 64px 0 90
 .viagem.concluida { border-color: #bcd6af; }
 .viagem.concluida h2 { color: #66796a; text-decoration: line-through; }
 .viagem .trip-date { color: #135d55; font-size: .88rem; font-weight: 750; }
-.trip-card-top { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.trip-card-top { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-bottom: 8px; }
 .trip-badge { padding: 5px 10px; color: #76581a; background: #fff1c5; border-radius: 99px; font-size: .72rem; font-weight: 800; }
 .trip-badge.done { color: #135d55; background: #e0f1d8; }
 .trip-destination { color: #135d55 !important; font-weight: 750; }

@@ -5,22 +5,29 @@ const statusPerfil = document.getElementById('profile-status');
 const camposEditaveis = ['nome', 'sobrenome', 'email', 'celular'];
 let dadosOriginais = {};
 
-if (!sessionStorage.getItem('gotogether_logado')) {
-  window.location.replace('login.html');
-} else {
-  try {
-    dadosOriginais = JSON.parse(localStorage.getItem('cadastro') || '{}');
-  } catch (error) {
-    dadosOriginais = {};
-  }
-
-  if (!dadosOriginais.email) {
+async function requisitar(opcoes) {
+  const resposta = await fetch('../php/perfil.php', opcoes);
+  const resultado = await resposta.json();
+  if (resposta.status === 401) {
     window.location.replace('login.html');
-  } else {
+    throw new Error(resultado.mensagem);
+  }
+  if (!resposta.ok || !resultado.sucesso) throw new Error(resultado.mensagem || 'Não foi possível carregar o perfil.');
+  return resultado;
+}
+
+async function carregarPerfil() {
+  try {
+    const resultado = await requisitar();
+    dadosOriginais = resultado.usuario;
     ['nome', 'sobrenome', 'email', 'celular', 'cidade', 'uf'].forEach((id) => {
       document.getElementById(id).value = dadosOriginais[id] || '';
     });
-    document.getElementById('profile-avatar').textContent = (dadosOriginais.nome || 'G').charAt(0).toLocaleUpperCase('pt-BR');
+    document.getElementById('profile-avatar').textContent =
+      (dadosOriginais.nome || 'G').charAt(0).toLocaleUpperCase('pt-BR');
+  } catch (error) {
+    statusPerfil.textContent = error.message || 'Não foi possível carregar seus dados.';
+    formPerfil.hidden = true;
   }
 }
 
@@ -48,7 +55,7 @@ document.getElementById('cancel-edit').addEventListener('click', () => {
   statusPerfil.textContent = 'Alterações canceladas.';
 });
 
-formPerfil.addEventListener('submit', (event) => {
+formPerfil.addEventListener('submit', async (event) => {
   event.preventDefault();
   const email = document.getElementById('email').value.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -57,22 +64,26 @@ formPerfil.addEventListener('submit', (event) => {
     return;
   }
 
-  const atualizado = { ...dadosOriginais };
+  const atualizado = {};
   camposEditaveis.forEach((id) => { atualizado[id] = document.getElementById(id).value.trim(); });
-
+  const botaoSalvar = document.getElementById('save-profile');
+  botaoSalvar.disabled = true;
   try {
-    const credenciais = JSON.parse(localStorage.getItem('gotogether_credenciais') || 'null');
-    localStorage.setItem('cadastro', JSON.stringify(atualizado));
-    if (credenciais) {
-      credenciais.email = atualizado.email.toLowerCase();
-      localStorage.setItem('gotogether_credenciais', JSON.stringify(credenciais));
-    }
-    sessionStorage.setItem('gotogether_logado', atualizado.email.toLowerCase());
-    dadosOriginais = atualizado;
-    document.getElementById('profile-avatar').textContent = (atualizado.nome || 'G').charAt(0).toLocaleUpperCase('pt-BR');
-    statusPerfil.textContent = 'Perfil atualizado com sucesso.';
+    const resultado = await requisitar({
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(atualizado)
+    });
+    dadosOriginais = { ...dadosOriginais, ...atualizado };
+    document.getElementById('profile-avatar').textContent =
+      (atualizado.nome || 'G').charAt(0).toLocaleUpperCase('pt-BR');
+    statusPerfil.textContent = resultado.mensagem;
     encerrarEdicao();
   } catch (error) {
-    statusPerfil.textContent = 'Não foi possível salvar as alterações. Tente novamente.';
+    statusPerfil.textContent = error.message || 'Não foi possível salvar as alterações. Tente novamente.';
+  } finally {
+    botaoSalvar.disabled = false;
   }
 });
+
+carregarPerfil();

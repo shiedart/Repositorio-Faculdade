@@ -24,43 +24,54 @@ if (cabecalho) {
   }, { passive: true });
 
   const acoes = cabecalho.querySelector('.nav-actions');
-  const emailLogado = sessionStorage.getItem('gotogether_logado');
+  const marca = cabecalho.querySelector('.brand');
+  if (acoes && marca) {
 
-  if (acoes && emailLogado) {
-    let cadastro = null;
-    try {
-      cadastro = JSON.parse(localStorage.getItem('cadastro') || 'null');
-    } catch (error) {
-      cadastro = null;
-    }
+    const baseProjeto = new URL('.', new URL(marca.getAttribute('href'), window.location.href));
+    const endpointAuth = new URL('php/auth.php', baseProjeto);
+    const endpointPerfil = new URL('html/perfil.html', baseProjeto);
 
-    const nome = cadastro && cadastro.nome ? cadastro.nome : emailLogado.split('@')[0];
-    acoes.querySelectorAll('a').forEach((link) => {
-      if (/login\.html|cadastro\.html/.test(link.href)) link.remove();
-    });
+    fetch(endpointAuth, { credentials: 'same-origin' })
+      .then((resposta) => resposta.json())
+      .then((resultado) => {
+        if (!resultado.sucesso || !resultado.logado) return;
+        const usuario = resultado.usuario;
+        acoes.querySelectorAll('a').forEach((link) => {
+          if (/login\.html|cadastro\.html/.test(link.href)) link.remove();
+        });
 
-    if (!acoes.querySelector('.profile-link')) {
-      const perfil = document.createElement('a');
-      perfil.className = 'profile-link';
-      perfil.href = cabecalho.querySelector('.brand').href.replace(/index\.html$/, 'html/perfil.html');
-      perfil.textContent = 'Meu perfil';
-      acoes.append(perfil);
-    }
+        if (!acoes.querySelector('.profile-link')) {
+          const perfil = document.createElement('a');
+          perfil.className = 'profile-link';
+          perfil.href = endpointPerfil.href;
+          perfil.textContent = 'Meu perfil';
+          acoes.append(perfil);
+        }
 
-    const saudacao = document.createElement('span');
-    saudacao.className = 'account-greeting';
-    saudacao.textContent = `Olá, ${nome}`;
-    saudacao.setAttribute('aria-label', `Conectado como ${nome}`);
+        const saudacao = document.createElement('span');
+        saudacao.className = 'account-greeting';
+        saudacao.textContent = `Olá, ${usuario.nome}`;
+        saudacao.setAttribute('aria-label', `Conectado como ${usuario.nome}`);
 
-    const sair = document.createElement('button');
-    sair.className = 'logout-btn';
-    sair.type = 'button';
-    sair.textContent = 'Sair';
-    sair.addEventListener('click', () => {
-      sessionStorage.removeItem('gotogether_logado');
-      window.location.reload();
-    });
+        const sair = document.createElement('button');
+        sair.className = 'logout-btn';
+        sair.type = 'button';
+        sair.textContent = 'Sair';
+        sair.addEventListener('click', async () => {
+          sair.disabled = true;
+          try {
+            const resposta = await fetch(endpointAuth, { method: 'POST', credentials: 'same-origin' });
+            const resultadoLogout = await resposta.json();
+            if (!resposta.ok || !resultadoLogout.sucesso) throw new Error('Não foi possível encerrar a sessão.');
+            window.location.reload();
+          } catch (erro) {
+            window.alert(erro.message || 'Não foi possível encerrar a sessão. Tente novamente.');
+            sair.disabled = false;
+          }
+        });
 
-    acoes.append(saudacao, sair);
+        acoes.append(saudacao, sair);
+      })
+      .catch((erro) => console.error('Não foi possível verificar a sessão GoTogether:', erro));
   }
 }

@@ -10,100 +10,131 @@ const campoDescricao = document.getElementById("descricao");
 const mensagemErro = document.getElementById("form-error");
 const contadorDescricao = document.getElementById("description-count");
 const previewOrcamento = document.getElementById("budget-preview");
-const idEdicao = new URLSearchParams(window.location.search).get("editar");
-const viagensAtuais = JSON.parse(localStorage.getItem("viagens") || "[]");
-const viagemEditando = idEdicao ? viagensAtuais.find((item) => String(item.id) === idEdicao) : null;
+const parametros = new URLSearchParams(window.location.search);
+const idEdicao = parametros.get("editar");
+const botaoSalvar = formulario.querySelector(".submit-trip");
+let viagemEditando = null;
 
-const destinoSugerido = new URLSearchParams(window.location.search).get("destino");
-if (idEdicao && !viagemEditando) {
-  mensagemErro.textContent = "Não foi possível localizar essa viagem para editar.";
-  document.querySelector(".submit-trip").disabled = true;
-} else if (viagemEditando) {
-  document.getElementById("nome").value = viagemEditando.nome || "";
-  campoDestino.value = viagemEditando.destino || "";
-  campoDataInicio.value = viagemEditando.dataInicio || "";
-  campoDataFim.value = viagemEditando.dataFim || "";
-  campoOrcamento.value = viagemEditando.orcamento || "";
-  campoParticipantes.value = viagemEditando.participantes || 1;
-  document.getElementById("transporte").value = viagemEditando.transporte || "";
-  document.getElementById("hospedagem").value = viagemEditando.hospedagem || "";
-  campoDescricao.value = viagemEditando.descricao || "";
-  document.querySelector("#form-title").textContent = "Editar planejamento";
+async function requisitar(url, opcoes) {
+  const resposta = await fetch(url, opcoes);
+  const resultado = await resposta.json();
+  if (resposta.status === 401) {
+    window.location.href = "login.html";
+    throw new Error(resultado.mensagem);
+  }
+  if (!resposta.ok || !resultado.sucesso) throw new Error(resultado.mensagem || "Não foi possível salvar a viagem.");
+  return resultado;
+}
+
+function atualizarEstimativa() {
+  const total = Number(campoOrcamento.value || 0) * Number(campoParticipantes.value || 0);
+  previewOrcamento.textContent = `Estimativa total do grupo: ${total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`;
+}
+
+function preencherFormulario(viagem) {
+  document.getElementById("nome").value = viagem.nome || "";
+  campoDestino.value = viagem.destino || "";
+  campoDataInicio.value = viagem.dataInicio || "";
+  campoDataFim.value = viagem.dataFim || "";
+  campoOrcamento.value = viagem.orcamento ?? "";
+  campoParticipantes.value = viagem.participantes || 1;
+  document.getElementById("transporte").value = viagem.transporte || "";
+  document.getElementById("hospedagem").value = viagem.hospedagem || "";
+  campoDescricao.value = viagem.descricao || "";
+  document.getElementById("form-title").textContent = "Editar planejamento";
   document.querySelector(".submit-trip").textContent = "Salvar alterações";
   contadorDescricao.textContent = campoDescricao.value.length;
-} else if (destinoSugerido) {
-  campoDestino.value = destinoSugerido;
+  campoDataFim.min = viagem.dataInicio || "";
+  atualizarEstimativa();
 }
+
+const destinoSugerido = parametros.get("destino");
+if (destinoSugerido) campoDestino.value = destinoSugerido;
 
 const hoje = new Date();
 const dataLocal = new Date(hoje.getTime() - hoje.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-campoDataInicio.min = viagemEditando?.dataInicio || dataLocal;
-campoDataFim.min = viagemEditando?.dataInicio || dataLocal;
+campoDataInicio.min = dataLocal;
+campoDataFim.min = dataLocal;
 
 campoDataInicio.addEventListener("change", () => {
   campoDataFim.min = campoDataInicio.value || dataLocal;
   if (campoDataFim.value && campoDataFim.value < campoDataInicio.value) campoDataFim.value = "";
   campoDataFim.setCustomValidity("");
 });
-
 campoDataFim.addEventListener("change", () => campoDataFim.setCustomValidity(""));
 campoDescricao.addEventListener("input", () => {
   contadorDescricao.textContent = campoDescricao.value.length;
 });
-
-function atualizarEstimativa() {
-  const total = Number(campoOrcamento.value || 0) * Number(campoParticipantes.value || 0);
-  previewOrcamento.textContent = `Estimativa total do grupo: ${total.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`;
-}
 campoOrcamento.addEventListener("input", atualizarEstimativa);
 campoParticipantes.addEventListener("input", atualizarEstimativa);
-atualizarEstimativa();
 
-formulario.addEventListener("submit", (event) => {
+formulario.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (botaoSalvar.disabled || (idEdicao !== null && !viagemEditando)) return;
   mensagemErro.textContent = "";
-
   if (campoDataFim.value < campoDataInicio.value) {
     campoDataFim.setCustomValidity("A data de volta deve ser igual ou posterior à data de ida.");
     campoDataFim.reportValidity();
     return;
   }
 
-  const viagem = {
-    id: viagemEditando?.id || (window.crypto?.randomUUID ? window.crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`),
-    nome: document.getElementById("nome").value.trim(),
-    destino: campoDestino.value.trim(),
-    dataInicio: campoDataInicio.value,
-    dataFim: campoDataFim.value,
-    orcamento: Number(campoOrcamento.value),
-    orcamentoTotal: Number(campoOrcamento.value) * Number(campoParticipantes.value),
-    participantes: Number(campoParticipantes.value),
-    transporte: document.getElementById("transporte").value,
-    hospedagem: document.getElementById("hospedagem").value.trim(),
-    descricao: campoDescricao.value.trim(),
-    roteiro: viagemEditando?.roteiro || [],
-    compras: viagemEditando?.compras || [],
-    concluida: false,
-    avaliacao: null,
-    criadaEm: new Date().toISOString()
-  };
-
+  const botao = botaoSalvar;
+  botao.disabled = true;
+  botao.textContent = "Salvando...";
   try {
-    const viagensSalvas = JSON.parse(localStorage.getItem("viagens") || "[]");
-    const indiceEdicao = viagemEditando ? viagensSalvas.findIndex((item) => String(item.id) === idEdicao) : -1;
-    if (indiceEdicao >= 0) {
-      viagem.concluida = viagensSalvas[indiceEdicao].concluida;
-      viagem.avaliacao = viagensSalvas[indiceEdicao].avaliacao || null;
-      viagem.criadaEm = viagensSalvas[indiceEdicao].criadaEm;
-      viagensSalvas[indiceEdicao] = viagem;
-    } else {
-      viagem.criadaEm = new Date().toISOString();
-      viagensSalvas.push(viagem);
-    }
-    localStorage.setItem("viagens", JSON.stringify(viagensSalvas));
-    const estado = viagemEditando ? "editada=1" : "nova=1";
-    window.location.href = `roteiro-viagem.html?id=${encodeURIComponent(viagem.id)}&${estado}`;
+    const viagem = {
+      acao: viagemEditando ? "atualizar" : "criar",
+      id: viagemEditando ? viagemEditando.id : undefined,
+      nome: document.getElementById("nome").value.trim(),
+      destino: campoDestino.value.trim(),
+      dataInicio: campoDataInicio.value,
+      dataFim: campoDataFim.value,
+      orcamento: Number(campoOrcamento.value),
+      participantes: Number(campoParticipantes.value),
+      transporte: document.getElementById("transporte").value,
+      hospedagem: document.getElementById("hospedagem").value.trim(),
+      descricao: campoDescricao.value.trim()
+    };
+    const resultado = await requisitar("../php/viagens.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(viagem)
+    });
+    const id = viagemEditando ? viagemEditando.id : resultado.id;
+    const estado = viagemEditando ? "atualizada=1" : "nova=1";
+    window.location.href = `roteiro-viagem.html?id=${encodeURIComponent(id)}&${estado}`;
   } catch (erro) {
-    mensagemErro.textContent = "Não foi possível salvar a viagem neste navegador. Verifique o espaço disponível e tente novamente.";
+    if (erro.message) mensagemErro.textContent = erro.message;
+    botao.disabled = false;
+    botao.innerHTML = `${viagemEditando ? "Salvar alterações" : "Salvar planejamento"} <span aria-hidden="true">↗</span>`;
   }
 });
+
+async function inicializar() {
+  atualizarEstimativa();
+  botaoSalvar.disabled = true;
+  try {
+    const respostaAuth = await fetch("../php/auth.php");
+    const auth = await respostaAuth.json();
+    if (!respostaAuth.ok || !auth.sucesso) throw new Error(auth.mensagem || "Não foi possível verificar sua sessão.");
+    if (!auth.logado) {
+      window.location.href = "login.html";
+      return;
+    }
+    if (idEdicao === null) {
+      botaoSalvar.disabled = false;
+      return;
+    }
+    const resultado = await requisitar(`../php/viagens.php?id=${encodeURIComponent(idEdicao)}`);
+    if (!resultado.viagem.responsavel) throw new Error("Somente quem criou a viagem pode editar o planejamento.");
+    if (resultado.viagem.concluida) throw new Error("Viagens concluídas não podem ser editadas.");
+    viagemEditando = resultado.viagem;
+    campoDataInicio.removeAttribute("min");
+    preencherFormulario(viagemEditando);
+    botaoSalvar.disabled = false;
+  } catch (erro) {
+    mensagemErro.textContent = erro.message || "Não foi possível carregar essa viagem.";
+  }
+}
+
+inicializar();
